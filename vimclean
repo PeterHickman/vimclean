@@ -26,7 +26,7 @@ if File.exist?(full)
 
   l = []
   Dir["#{full}/*"].each do |filename|
-    l << [filename[(full.size+1)...], File.size(filename), File.mtime(filename)]
+    l << [filename[(full.size+1)...].gsub('%', '/'), File.size(filename), File.mtime(filename)]
   end
 
   l.sort_by! { |f| f[2] }
