@@ -26,18 +26,18 @@ if File.exist?(full)
 
   l = []
   Dir["#{full}/*"].each do |filename|
-    l << [filename[(full.size+1)...].gsub('%', '/'), File.size(filename), File.mtime(filename)]
+    l << [filename[(full.size+1)...], File.size(filename), File.mtime(filename)]
   end
 
   l.sort_by! { |f| f[2] }
   l.each do |(name, size, mtime)|
     if mtime < cut_off
-      puts "  Kill #{name}"
+      puts "  Kill #{name.gsub('%', '/')}"
       bytes_saved += size
       c += 1
       File.delete("#{full}/#{name}")
     else
-      puts "  Keep #{name}"
+      puts "  Keep #{name.gsub('%', '/')}"
     end
   end
 
