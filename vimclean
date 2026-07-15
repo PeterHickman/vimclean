@@ -1,19 +1,35 @@
 #!/usr/bin/env ruby
+# frozen_string_literal: true
 
 def filesize(size)
   units = %w[B KiB MiB GiB TiB Pib EiB ZiB YiB]
 
-  return '0B' if size == 0
+  return '0B' if size.zero?
+
   exp = (Math.log(size) / Math.log(1024)).to_i
-  exp += 1 if (size.to_f / 1024 ** exp >= 1024 - 0.05)
+  exp += 1 if size.to_f / (1024**exp) >= 1024 - 0.05
   exp = units.size - 1 if exp > units.size - 1
 
   if units[exp] == 'B'
-    '%d%s' % [size, units[exp]]
+    format('%d%s', size, units[exp])
   else
-    '%.1f%s' % [size.to_f / 1024 ** exp, units[exp]]
+    format('%.1f%s', size.to_f / (1024**exp), units[exp])
   end
 end
+
+def options
+  list = ARGV.include?('--list')
+  nuke = ARGV.include?('--nuke')
+
+  if list == true && nuke == true
+    puts 'Pick --list or --nuke. Not both!'
+    exit(1)
+  end
+
+  [list, nuke]
+end
+
+list, nuke = options
 
 full = File.expand_path('~/.vim/backup')
 
@@ -24,24 +40,25 @@ c = 0
 if File.exist?(full)
   puts "Cleaning up #{full}"
 
-  l = []
-  Dir["#{full}/*"].each do |filename|
-    l << [filename[(full.size+1)...], File.size(filename), File.mtime(filename)]
+  l = Dir["#{full}/*"].map do |filename|
+    [filename[(full.size + 1)...], File.size(filename), File.mtime(filename)]
   end
 
   l.sort_by! { |f| f[2] }
   l.each do |(name, size, mtime)|
-    if mtime < cut_off
-      puts "  Kill #{name.gsub('%', '/')}"
+    if list
+      puts "  List #{name.gsub('%', '/')} #{filesize(size)}"
+    elsif nuke || mtime < cut_off
+      puts "  Kill #{name.gsub('%', '/')} #{filesize(size)}"
       bytes_saved += size
       c += 1
       File.delete("#{full}/#{name}")
     else
-      puts "  Keep #{name.gsub('%', '/')}"
+      puts "  Keep #{name.gsub('%', '/')} #{filesize(size)}"
     end
   end
 
   puts "Removed #{c} backups, saved #{filesize(bytes_saved)} bytes"
 else
-  puts "Vim backups not found"
+  puts 'Vim backups not found'
 end
