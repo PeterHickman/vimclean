@@ -35,6 +35,7 @@ full = File.expand_path('~/.vim/backup')
 
 cut_off = Time.now - (3600 * 14)
 bytes_saved = 0
+kept_size = 0
 c = 0
 
 if File.exist?(full)
@@ -48,6 +49,7 @@ if File.exist?(full)
   l.each do |(name, size, mtime)|
     if list
       puts "  List #{name.gsub('%', '/')} #{filesize(size)}"
+      kept_size += size
     elsif nuke || mtime < cut_off
       puts "  Kill #{name.gsub('%', '/')} #{filesize(size)}"
       bytes_saved += size
@@ -55,10 +57,11 @@ if File.exist?(full)
       File.delete("#{full}/#{name}")
     else
       puts "  Keep #{name.gsub('%', '/')} #{filesize(size)}"
+      kept_size += size
     end
   end
 
-  puts "Removed #{c} backups, saved #{filesize(bytes_saved)} bytes"
+  puts "Removed #{c} backups, saved #{filesize(bytes_saved)}, kept #{filesize(kept_size)}"
 else
   puts 'Vim backups not found'
 end
